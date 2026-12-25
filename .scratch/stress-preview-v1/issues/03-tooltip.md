@@ -19,3 +19,7 @@ A compact Create-style tooltip near the crosshair: mechanism and RPM, load now â
 ## Update after the first playtest
 
 The first version was too large, did not look like Create, and coloured a working 100% red. The forecast now replaces Create's goggle tooltip in the same style, with one `Now` line and one `After` line. RPM was dropped to keep it small.
+
+## Update after the second playtest
+
+`0su left` was confusing: a Stressometer shows what is left now, the forecast showed what would be left later. Both lines now show SU in use / capacity, and the title shows what the block adds. Stress bars were dropped, because the colour and percentage already say the same.

@@ -4,7 +4,6 @@ import com.simibubi.create.Create;
 import com.simibubi.create.content.kinetics.base.IRotate.StressImpact;
 import com.simibubi.create.foundation.blockEntity.behaviour.ValueSettingsScreen;
 import com.simibubi.create.foundation.gui.RemovedGuiUtils;
-import com.simibubi.create.foundation.item.TooltipHelper;
 import com.simibubi.create.foundation.utility.CreateLang;
 import com.simibubi.create.infrastructure.config.AllConfigs;
 import com.simibubi.create.infrastructure.config.CClient;
@@ -92,7 +91,7 @@ final class ForecastOverlay {
         if (shown.placement() instanceof Placement.Speed(BlockPos pos, int speed))
             rpm(Math.abs(speed)).forGoggles(lines);
         else
-            CreateLang.itemName(shown.stack()).forGoggles(lines);
+            title(shown).forGoggles(lines);
         switch (shown.forecast().outcome()) {
             case CONNECTED -> addTotals(lines, shown.forecast(), shown.exact() ? "" : "≈", speedChange);
             case BREAKS_CONFLICT -> addBreak(lines, "breaks", text("conflict"));
@@ -126,22 +125,29 @@ final class ForecastOverlay {
 
         text("now").style(ChatFormatting.GRAY).add(level(before, prefix)).forGoggles(lines);
         text("after").style(ChatFormatting.GRAY).add(level(after, prefix)).forGoggles(lines);
-        double left = after.capacity() - after.load();
         if (forecast.overloaded())
-            text("short", prefix + stress(Math.ceil(-left))).style(ChatFormatting.RED).forGoggles(lines);
-        else
-            text("left", prefix + stress(left)).style(impact(after).getRelativeColor())
-                .add(CreateLang.text(" / " + prefix + stress(after.capacity())).style(ChatFormatting.DARK_GRAY))
-                .forGoggles(lines);
+            text("short", prefix + stress(Math.ceil(after.load() - after.capacity()))).style(ChatFormatting.RED).forGoggles(lines);
     }
 
-    /** Create's stress bar with the percentage, each in the colour of its own level. */
+    /** The name and how much load the placement adds, unless other changes to the network would blur that number. */
+    private static LangBuilder title(ForecastTracker.Shown shown) {
+        LangBuilder title = CreateLang.itemName(shown.stack());
+        Forecast forecast = shown.forecast();
+        double added = forecast.after().load() - forecast.before().load();
+        if (StressImpact.isEnabled() && added > 0 && forecast.joined() == 1 && forecast.before().capacity() == forecast.after().capacity())
+            title.add(CreateLang.text(" " + (shown.exact() ? "" : "≈") + "+" + stress(added)).style(ChatFormatting.AQUA));
+        return title;
+    }
+
+    /** SU in use, capacity and percentage, in the colour of the stress level. */
     private static LangBuilder level(NetworkTotals totals, String prefix) {
         if (totals.capacity() == 0)
-            return CreateLang.text(TooltipHelper.makeProgressBar(3, 0)).translate("gui.stressometer.no_rotation").style(ChatFormatting.DARK_GRAY);
-        StressImpact impact = impact(totals);
-        return CreateLang.text(TooltipHelper.makeProgressBar(3, Math.min(impact.ordinal() + 1, 3)) + prefix + percent(totals) + "%")
-            .style(impact.getRelativeColor());
+            return CreateLang.text(" ").translate("gui.stressometer.no_rotation").style(ChatFormatting.DARK_GRAY);
+        ChatFormatting color = impact(totals).getRelativeColor();
+        return CreateLang.builder()
+            .add(CreateLang.text(" " + prefix).add(CreateLang.number(totals.load())).style(color))
+            .add(CreateLang.text(" / " + stress(totals.capacity())).style(ChatFormatting.GRAY))
+            .add(CreateLang.text(" (" + percent(totals) + "%)").style(color));
     }
 
     private static StressImpact impact(NetworkTotals totals) {

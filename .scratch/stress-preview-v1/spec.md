@@ -23,8 +23,8 @@ While the speed settings are open, the forecast for the speed under the cursor a
 
 | Case | Text |
 |---|---|
-| Connected | Name, `Now` and `After` stress bars with percentages, SU left / capacity |
-| Overload | `Overstressed: N su short` instead of the SU left |
+| Connected | Name and added SU, then `Now` and `After`, each with SU in use / capacity and percentage |
+| Overload | `Overstressed: N su short` as an extra line |
 | Networks join | `Joins N networks` |
 | Create would break a block | `Will break` and the reason |
 | Output is not known in advance | `Added SU depends on the setup` |
