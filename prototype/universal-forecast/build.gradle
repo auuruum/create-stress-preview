@@ -1,0 +1,38 @@
+// PROTOTYPE - throwaway. Run: ./gradlew runGameTestServer
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.151'
+}
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+repositories {
+    maven { url = 'https://maven.createmod.net' }
+    maven { url = 'https://maven.ithundxr.dev/snapshots' }
+    maven { url = 'https://raw.githubusercontent.com/Fuzss/modresources/main/maven' }
+    maven { url = 'https://api.modrinth.com/maven'; content { includeGroup 'maven.modrinth' } }
+}
+neoForge {
+    version = '21.1.268'
+    runs {
+        gameTestServer {
+            type = 'gameTestServer'
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'csp_proto'
+            jvmArgument '-Xmx3G'
+        }
+    }
+    mods { csp_proto { sourceSet sourceSets.main } }
+}
+dependencies {
+    implementation('com.simibubi.create:create-1.21.1:6.0.10-280:slim') { transitive = false }
+    implementation('net.createmod.ponder:ponder-neoforge:1.0.82+mc1.21.1')
+    compileOnly('dev.engine-room.flywheel:flywheel-neoforge-api-1.21.1:1.0.6')
+    runtimeOnly('dev.engine-room.flywheel:flywheel-neoforge-1.21.1:1.0.6')
+    implementation('com.tterrag.registrate:Registrate:MC1.21-1.3.0+67')
+    // Addons: prove that nothing here is hardcoded to Create itself
+    runtimeOnly('maven.modrinth:create-connected:nu0SRAzo')
+    runtimeOnly('maven.modrinth:create-new-age:IwtuwMZy')
+    runtimeOnly('maven.modrinth:createaddition:hsjVajlP')
+}
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+// A leftover world mixes old rigs into new ones and produces fake mismatches
+tasks.register('wipeTestWorld', Delete) { delete 'run' }
+tasks.matching { it.name == 'runGameTestServer' }.configureEach { dependsOn 'wipeTestWorld'; doFirst { file('run').mkdirs() } }

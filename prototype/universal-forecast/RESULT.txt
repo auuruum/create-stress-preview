@@ -1,0 +1,48 @@
+cells=477 good=459 bad=6 poppedOff=12 worldChangedByForecast=0
+kinetic blocks per mod: {create=73, create_connected=16, create_new_age=9, createaddition=5}
+  SCENARIO: good=22 bad=0
+  create: good=297 bad=0
+  create_connected: good=102 bad=6
+  create_new_age: good=27 bad=0
+  createaddition: good=11 bad=0
+blocks with SU impact tested: 32 [create:chain_conveyor, create:clockwork_bearing, create:copper_backtank, create:crushing_wheel, create:cuckoo_clock, create:deployer, create:elevator_pulley, create:encased_fan, create:hose_pulley, create:mechanical_arm, create:mechanical_bearing, create:mechanical_crafter, create:mechanical_drill, create:mechanical_mixer, create:mechanical_piston, create:mechanical_press, create:mechanical_pump, create:mechanical_saw, create:millstone, create:mysterious_cuckoo_clock, create:netherite_backtank, create:rope_pulley, create:sticky_mechanical_piston, create:turntable, create:weighted_ejector, create_connected:kinetic_battery, create_new_age:advanced_energiser, create_new_age:basic_energiser, create_new_age:generator_coil, create_new_age:reinforced_energiser, createaddition:alternator, createaddition:rolling_mill]
+
+== scenarios
+OK   SCENARIO press number 4 | predicted OK rpm=64.0 stress=1536.0->2048.0 cap=2048.0->2048.0 over=false moved=1 | actual rpm=64.0 stress=2048.0 cap=2048.0 over=false
+OK   SCENARIO press number 5 | predicted OK rpm=64.0 stress=2048.0->2560.0 cap=2048.0->2048.0 over=true moved=1 | actual rpm=64.0 stress=2560.0 cap=2048.0 over=true
+OK   SCENARIO shaft wakes dead line | predicted OK rpm=64.0 stress=0.0->1536.0 cap=2048.0->2048.0 over=false moved=4 | actual rpm=64.0 stress=1536.0 cap=2048.0 over=false
+OK   SCENARIO join two networks, other motor 64 | predicted BREAKS rpm=0.0 stress=0.0->0.0 cap=0.0->0.0 over=false itself | actual GONE
+OK   SCENARIO join two networks, other motor -64 | predicted OK rpm=64.0 stress=512.0->1024.0 cap=2048.0->4096.0 over=false moved=3 | actual rpm=64.0 stress=1024.0 cap=4096.0 over=false
+OK   SCENARIO join two networks, other motor 32 | predicted BREAKS rpm=0.0 stress=0.0->0.0 cap=0.0->0.0 over=false itself | actual GONE
+OK   SCENARIO join two networks, other motor -32 | predicted OK rpm=64.0 stress=512.0->1024.0 cap=2048.0->3072.0 over=false moved=3 | actual rpm=64.0 stress=1024.0 cap=3072.0 over=false
+OK   SCENARIO join two networks, other motor 128 | predicted BREAKS rpm=0.0 stress=0.0->0.0 cap=0.0->0.0 over=false itself | actual GONE
+OK   SCENARIO join two networks, other motor -128 | predicted OK rpm=128.0 stress=1024.0->2048.0 cap=4096.0->6144.0 over=false moved=3 | actual rpm=128.0 stress=2048.0 cap=6144.0 over=false
+OK   SCENARIO add 16 RPM motor to 8 RPM network | predicted OK rpm=8.0 stress=128.0->128.0 cap=256.0->768.0 over=false moved=1 | actual rpm=8.0 stress=128.0 cap=768.0 over=false
+OK   SCENARIO add 16 RPM motor to -8 RPM network | predicted OK rpm=-8.0 stress=128.0->128.0 cap=256.0->768.0 over=false moved=1 | actual rpm=-8.0 stress=128.0 cap=768.0 over=false
+OK   SCENARIO add 16 RPM motor to 16 RPM network | predicted OK rpm=16.0 stress=256.0->256.0 cap=512.0->1024.0 over=false moved=1 | actual rpm=16.0 stress=256.0 cap=1024.0 over=false
+OK   SCENARIO add 16 RPM motor to -16 RPM network | predicted OK rpm=-16.0 stress=256.0->256.0 cap=512.0->1024.0 over=false moved=1 | actual rpm=-16.0 stress=256.0 cap=1024.0 over=false
+OK   SCENARIO add 16 RPM motor to 64 RPM network | predicted OK rpm=64.0 stress=1024.0->1024.0 cap=2048.0->2560.0 over=false moved=1 | actual rpm=64.0 stress=1024.0 cap=2560.0 over=false
+OK   SCENARIO add 16 RPM motor to -64 RPM network | predicted OK rpm=-64.0 stress=1024.0->1024.0 cap=2048.0->2560.0 over=false moved=1 | actual rpm=-64.0 stress=1024.0 cap=2560.0 over=false
+OK   SCENARIO add motor to dead line | predicted OK rpm=-16.0 stress=0.0->256.0 cap=0.0->512.0 over=false moved=2 | actual rpm=-16.0 stress=256.0 cap=512.0 over=false
+OK   SCENARIO gearbox wakes two presses | predicted OK rpm=64.0 stress=0.0->1024.0 cap=2048.0->2048.0 over=false moved=3 | actual rpm=64.0 stress=1024.0 cap=2048.0 over=false
+OK   SCENARIO cog closes a 2x2 loop | predicted OK rpm=64.0 stress=0.0->0.0 cap=2048.0->2048.0 over=false moved=2 | actual rpm=64.0 stress=0.0 cap=2048.0 over=false
+OK   SCENARIO click press on shaft end | predicted OK rpm=64.0 stress=0.0->512.0 cap=2048.0->2048.0 over=false moved=1 | actual rpm=64.0 stress=512.0 cap=2048.0 over=false
+OK   SCENARIO click large cog on small cog | predicted OK rpm=-32.0 stress=0.0->0.0 cap=2048.0->2048.0 over=false moved=1 | actual rpm=-32.0 stress=0.0 cap=2048.0 over=false
+OK   SCENARIO click small cog on small cog | predicted OK rpm=-64.0 stress=0.0->0.0 cap=2048.0->2048.0 over=false moved=1 | actual rpm=-64.0 stress=0.0 cap=2048.0 over=false
+OK   SCENARIO click shaft on shaft end | predicted OK rpm=64.0 stress=0.0->0.0 cap=2048.0->2048.0 over=false moved=1 | actual rpm=64.0 stress=0.0 cap=2048.0 over=false
+
+== mismatches
+create_connected:centrifugal_clutch SHAFT_SIDE  | predicted OK rpm=64.0 stress=0.0->0.0 cap=2048.0->2048.0 over=false moved=1 | actual rpm=0.0 stress=0.0 cap=2048.0 over=false
+create_connected:centrifugal_clutch SHAFT_BELOW  | predicted OK rpm=64.0 stress=0.0->0.0 cap=2048.0->2048.0 over=false moved=1 | actual rpm=0.0 stress=0.0 cap=2048.0 over=false
+create_connected:centrifugal_clutch SHAFT_ABOVE  | predicted OK rpm=-64.0 stress=0.0->0.0 cap=2048.0->2048.0 over=false moved=1 | actual rpm=-0.0 stress=0.0 cap=2048.0 over=false
+create_connected:freewheel_clutch SHAFT_SIDE  | predicted OK rpm=64.0 stress=0.0->0.0 cap=2048.0->2048.0 over=false moved=1 | actual rpm=0.0 stress=0.0 cap=2048.0 over=false
+create_connected:freewheel_clutch SHAFT_BELOW  | predicted OK rpm=64.0 stress=0.0->0.0 cap=2048.0->2048.0 over=false moved=1 | actual rpm=0.0 stress=0.0 cap=2048.0 over=false
+create_connected:freewheel_clutch SHAFT_ABOVE  | predicted OK rpm=-64.0 stress=0.0->0.0 cap=2048.0->2048.0 over=false moved=1 | actual rpm=-0.0 stress=0.0 cap=2048.0 over=false
+
+== skipped
+create:andesite_encased_large_cogwheel never connects to the probes
+create:brass_encased_large_cogwheel never connects to the probes
+create:belt never connects to the probes
+createaddition:electric_pump never connects to the probes
+createaddition:servo_motor never connects to the probes
+
