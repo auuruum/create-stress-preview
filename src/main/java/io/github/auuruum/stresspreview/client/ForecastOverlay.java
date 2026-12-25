@@ -102,7 +102,7 @@ final class ForecastOverlay {
             case IDLE -> { }
         }
         if (shown.highestSpeed() > 0 && StressImpact.isEnabled())
-            text("highest_speed", rpm(shown.highestSpeed()).string()).style(ChatFormatting.AQUA).forGoggles(lines);
+            text("highest_speed", (shown.exact() ? "" : "≈") + rpm(shown.highestSpeed()).string()).style(ChatFormatting.AQUA).forGoggles(lines);
         // Only the name is left when stress is turned off in Create's config
         return lines.size() > 1 ? lines : List.of();
     }
