@@ -10,9 +10,9 @@ An addon for [Create](https://github.com/Creators-of-Create/Create) on Minecraft
 
 ## What it does
 
-Wear Engineer's Goggles, hold a mechanism and aim where you want to place it. The tooltip shows:
+Wear Engineer's Goggles, hold a mechanism and aim where you want to place it. While there is a forecast, it takes the place of Create's goggle tooltip. It shows:
 
-- the network's load now and after placement
+- how stressed the network is now and after placement, and the SU left
 - whether the network will stop, and how many SU are missing
 - whether Create would break the block because of a rotation conflict or too much speed
 - the combined total when the block joins separate networks

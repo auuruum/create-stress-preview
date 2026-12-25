@@ -19,16 +19,14 @@ Minecraft 1.21.1, NeoForge 21.1.219 or newer, Create 6.0.10 up to but not includ
 
 | Case | Text |
 |---|---|
-| Connected | Name, RPM, load before → after / capacity, percentages |
-| Capacity changes | Capacity before → after |
-| Overload | `Network will stop: N SU short` |
-| Overload is fixed | `Network will start again` |
+| Connected | Name, `Now` and `After` stress bars with percentages, SU left / capacity |
+| Overload | `Overstressed: N su short` instead of the SU left |
 | Networks join | `Joins N networks` |
-| Create would break a block | `Will break:` and the reason |
+| Create would break a block | `Will break` and the reason |
 | Output is not known in advance | `Added SU depends on the setup` |
 | Block cannot be calculated | `Forecast unavailable` |
 
-Colours follow Create's stress levels. Exactly 100% is not an overload. Numbers calculated only from client data are marked `≈`.
+The forecast looks like Create's goggle tooltip, uses its position and colour settings, and replaces it while visible. `Now` and `After` each have the colour of their own stress level. Exactly 100% is not an overload. Numbers calculated only from client data are marked `≈`.
 
 ## How it works
 

@@ -20,6 +20,7 @@ public final class StressPreviewClient {
         container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
         modBus.addListener((RegisterGuiLayersEvent event) ->
             event.registerAbove(VanillaGuiLayers.HOTBAR, StressPreview.id("forecast"), ForecastOverlay::render));
+        NeoForge.EVENT_BUS.addListener(ForecastOverlay::hideCreateTooltip);
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> ForecastTracker.tick());
     }
 }

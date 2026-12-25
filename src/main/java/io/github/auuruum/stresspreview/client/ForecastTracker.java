@@ -20,6 +20,9 @@ public final class ForecastTracker {
     /** Networks change while the player aims, so the same placement is asked again this often. */
     private static final int REFRESH_INTERVAL = 10;
 
+    /** While aiming along a line of blocks, the last forecast stays this long so that the tooltip does not blink. */
+    private static final int KEEP_WHILE_WAITING = 5;
+
     /** @param exact false when the numbers come only from what the client can see */
     public record Shown(Forecast forecast, ItemStack stack, boolean exact) {}
 
@@ -29,6 +32,8 @@ public final class ForecastTracker {
     private static Shown shown;
     private static int requestId;
     private static int sinceRequest;
+    /** Ticks since the target changed without a new answer, or -1 when the shown forecast is current. */
+    private static int waiting = -1;
     private static boolean pending;
 
     private ForecastTracker() {}
@@ -45,12 +50,18 @@ public final class ForecastTracker {
             target = null;
             shown = null;
             pending = false;
+            waiting = -1;
             return;
         }
         if (target == null || !target.placement().equals(current.placement())) {
-            shown = null;
             pending = true;
+            if (waiting < 0)
+                waiting = 0;
+            if (shown != null && !ItemStack.isSameItem(shown.stack(), current.stack()))
+                shown = null;
         }
+        if (waiting >= 0 && ++waiting > KEEP_WHILE_WAITING)
+            shown = null;
         target = current;
         if (sinceRequest >= (pending ? ForecastNetwork.MIN_REQUEST_INTERVAL : REFRESH_INTERVAL))
             request(current);
@@ -65,12 +76,17 @@ public final class ForecastTracker {
         if (mc.getConnection().hasChannel(ForecastRequest.TYPE))
             PacketDistributor.sendToServer(new ForecastRequest(requestId, placement.placement()));
         else
-            shown = new Shown(Forecaster.forecast(mc.level, placement.placement(), NetworkTotals::walked), placement.stack().copy(), false);
+            show(new Shown(Forecaster.forecast(mc.level, placement.placement(), NetworkTotals::walked), placement.stack().copy(), false));
     }
 
     public static void receive(ForecastResponse response) {
         if (response.id() == requestId && target != null && !pending)
-            shown = new Shown(response.forecast(), target.stack().copy(), true);
+            show(new Shown(response.forecast(), target.stack().copy(), true));
+    }
+
+    private static void show(Shown forecast) {
+        shown = forecast;
+        waiting = -1;
     }
 
     @Nullable

@@ -15,3 +15,7 @@ A compact Create-style tooltip near the crosshair: mechanism and RPM, load now â
 - Appears by itself when the player holds a mechanism and aims at a spot where it would connect to a network.
 - Blocks that do not change the load show nothing.
 - Engineer's Goggles are required by default. A config option turns that off.
+
+## Update after the first playtest
+
+The first version was too large, did not look like Create, and coloured a working 100% red. The forecast now replaces Create's goggle tooltip in the same style, with one `Now` line and one `After` line. RPM was dropped to keep it small.
