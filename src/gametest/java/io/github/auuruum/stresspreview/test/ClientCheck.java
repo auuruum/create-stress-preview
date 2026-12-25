@@ -5,6 +5,9 @@ import com.simibubi.create.AllDataComponents;
 import com.simibubi.create.AllItems;
 import com.simibubi.create.content.kinetics.KineticNetwork;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
+import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
+import com.simibubi.create.foundation.blockEntity.behaviour.ValueSettingsScreen;
+import com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollValueBehaviour;
 import io.github.auuruum.stresspreview.StressPreview;
 import io.github.auuruum.stresspreview.client.ForecastTracker;
 import io.github.auuruum.stresspreview.forecast.Forecast;
@@ -32,6 +35,7 @@ import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -99,6 +103,61 @@ public final class ClientCheck {
         }));
     }
 
+    /** Opens the settings of a speed controller, points at 86 RPM and confirms. Three presses can only take 85. */
+    private static void stepSpeed(Minecraft mc, int phase) {
+        BlockPos o = new BlockPos(0, -50, SCENARIOS.size() * 12), controller = o.east(2);
+        ServerLevel level = mc.getSingleplayerServer().overworld();
+        ServerPlayer player = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
+        switch (phase) {
+            case BUILD -> mc.getSingleplayerServer().execute(() -> {
+                player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                look(player, level, o, new BlockPos(2, 0, 0), Direction.SOUTH);
+                Rigs.motor(level, o, Direction.EAST, Rigs.SPEED);
+                Rigs.set(level, o.east(), Rigs.shaft(Axis.X));
+                Rigs.controller(level, controller);
+                for (int i = 1; i <= 3; i++)
+                    Rigs.set(level, controller.above().north(i), Rigs.PRESS_Z);
+            });
+            case AIM -> {
+                var speed = ((SmartBlockEntity) mc.level.getBlockEntity(controller)).getBehaviour(ScrollValueBehaviour.TYPE);
+                mc.setScreen(new ValueSettingsScreen(controller, speed.createBoard(mc.player, (BlockHitResult) mc.hitResult), speed.getValueSettings(),
+                    speed::newSettingHovered, speed.netId()));
+            }
+            // The cursor of a window without focus does not follow the game, so tell the game directly
+            case AIM + 5 -> pointAt(mc, 86);
+            case READ -> {
+                shown = ForecastTracker.shown();
+                Screenshot.grab(mc.gameDirectory, "speed-controller.png", mc.getMainRenderTarget(), message -> { });
+            }
+            case CLICK -> mc.screen.mouseReleased(mc.mouseHandler.xpos() * mc.getWindow().getGuiScaledWidth() / mc.getWindow().getScreenWidth(),
+                mc.mouseHandler.ypos() * mc.getWindow().getGuiScaledHeight() / mc.getWindow().getScreenHeight(), 1);
+            case COMPARE -> mc.getSingleplayerServer().executeBlocking(() -> {
+                KineticBlockEntity be = (KineticBlockEntity) level.getBlockEntity(controller);
+                double load = be.getOrCreateNetwork().calculateStress();
+                boolean ok = shown != null && shown.exact() && shown.placement().equals(new Placement.Speed(controller, 86)) && shown.highestSpeed() == 85
+                    && Math.abs(shown.forecast().after().load() - load) < 0.1 && shown.forecast().overloaded() && be.isOverStressed();
+                if (!ok)
+                    failures++;
+                REPORT.add((ok ? "ok   " : "FAIL ") + "speed-controller | shown " + shown + " | actual load=" + load + " stopped=" + be.isOverStressed());
+            });
+            default -> { }
+        }
+    }
+
+    private static void pointAt(Minecraft mc, int speed) {
+        Vec2 point = ((ValueSettingsScreen) mc.screen).getCoordinateOfValue(1, speed);
+        double scale = mc.getWindow().getGuiScale();
+        try {
+            for (var axis : java.util.Map.of("xpos", point.x * scale, "ypos", point.y * scale).entrySet()) {
+                var field = net.minecraft.client.MouseHandler.class.getDeclaredField(axis.getKey());
+                field.setAccessible(true);
+                field.setDouble(mc.mouseHandler, axis.getValue());
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     private static void add(String name, ItemStack held, int targetX, Direction face, BlockPos check, BiConsumer<ServerLevel, BlockPos> build) {
         SCENARIOS.add(new Scenario(name, held, new BlockPos(targetX, 0, 0), face, check, build));
     }
@@ -154,7 +213,11 @@ public final class ClientCheck {
     private static void step(Minecraft mc) {
         int index = ticks / STEP_LENGTH, phase = ticks % STEP_LENGTH;
         ticks++;
-        if (index >= SCENARIOS.size()) {
+        if (index == SCENARIOS.size()) {
+            stepSpeed(mc, phase);
+            return;
+        }
+        if (index > SCENARIOS.size()) {
             finish(mc);
             return;
         }
@@ -173,11 +236,11 @@ public final class ClientCheck {
                 if (AllItems.BELT_CONNECTOR.isIn(held))
                     held.set(AllDataComponents.BELT_FIRST_SHAFT, o.east());
                 player.setItemInHand(InteractionHand.MAIN_HAND, held);
-                look(player, level, o, s);
+                look(player, level, o, s.target, s.face);
                 s.build.accept(level, o);
             });
             // Again, because the client may have drifted while the chunk loaded
-            case AIM -> mc.getSingleplayerServer().execute(() -> look(player, level, o, s));
+            case AIM -> mc.getSingleplayerServer().execute(() -> look(player, level, o, s.target, s.face));
             case READ -> {
                 shown = ForecastTracker.shown();
                 approximate = null;
@@ -206,9 +269,9 @@ public final class ClientCheck {
         return new Placement.Single(context.getClickedPos(), block.getStateForPlacement(context));
     }
 
-    private static void look(ServerPlayer player, ServerLevel level, BlockPos o, Scenario s) {
-        Vec3 aim = Vec3.atCenterOf(o.offset(s.target)).relative(s.face, 0.5);
-        Vec3 eye = aim.relative(s.face, 2.6).add(0, 0.7, 1);
+    private static void look(ServerPlayer player, ServerLevel level, BlockPos o, BlockPos target, Direction face) {
+        Vec3 aim = Vec3.atCenterOf(o.offset(target)).relative(face, 0.5);
+        Vec3 eye = aim.relative(face, 2.6).add(0, 0.7, 1);
         Vec3 d = aim.subtract(eye);
         float yaw = (float) Math.toDegrees(Math.atan2(-d.x, d.z)), pitch = (float) -Math.toDegrees(Math.atan2(d.y, Math.hypot(d.x, d.z)));
         player.teleportTo(level, eye.x, eye.y - player.getEyeHeight(), eye.z, yaw, pitch);

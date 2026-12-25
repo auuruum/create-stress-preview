@@ -21,6 +21,8 @@ final class Rigs {
     static final int SPEED = 64;
     static final BlockState PRESS_X = AllBlocks.MECHANICAL_PRESS.getDefaultState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST);
 
+    static final BlockState PRESS_Z = PRESS_X.setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH);
+
     private Rigs() {}
 
     static BlockState shaft(Axis axis) {
@@ -37,6 +39,16 @@ final class Rigs {
 
     static BlockState motor(Direction facing) {
         return AllBlocks.CREATIVE_MOTOR.getDefaultState().setValue(BlockStateProperties.FACING, facing);
+    }
+
+    /** A speed controller for shafts along X with its large cogwheel on top, driving a line along Z. */
+    static void controller(Level level, BlockPos pos) {
+        set(level, pos, AllBlocks.ROTATION_SPEED_CONTROLLER.getDefaultState().setValue(BlockStateProperties.HORIZONTAL_AXIS, Axis.X));
+        set(level, pos.above(), largeCog(Axis.Z));
+    }
+
+    static void setTargetSpeed(Level level, BlockPos controller, int speed) {
+        ((SmartBlockEntity) level.getBlockEntity(controller)).getBehaviour(ScrollValueBehaviour.TYPE).setValue(speed);
     }
 
     static void set(Level level, BlockPos pos, BlockState state) {

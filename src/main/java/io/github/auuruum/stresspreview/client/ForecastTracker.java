@@ -1,9 +1,11 @@
 package io.github.auuruum.stresspreview.client;
 
 import com.simibubi.create.content.equipment.goggles.GogglesItem;
+import com.simibubi.create.foundation.blockEntity.behaviour.ValueSettingsScreen;
 import io.github.auuruum.stresspreview.forecast.Forecast;
 import io.github.auuruum.stresspreview.forecast.Forecaster;
 import io.github.auuruum.stresspreview.forecast.NetworkTotals;
+import io.github.auuruum.stresspreview.forecast.Placement;
 import io.github.auuruum.stresspreview.network.ForecastNetwork;
 import io.github.auuruum.stresspreview.network.ForecastRequest;
 import io.github.auuruum.stresspreview.network.ForecastResponse;
@@ -23,11 +25,17 @@ public final class ForecastTracker {
     /** While aiming along a line of blocks, the last forecast stays this long so that the tooltip does not blink. */
     private static final int KEEP_WHILE_WAITING = 5;
 
-    /** @param exact false when the numbers come only from what the client can see */
-    public record Shown(Forecast forecast, ItemStack stack, boolean exact) {}
+    /**
+     * @param highestSpeed see {@link Forecaster#highestSpeed}
+     * @param exact        false when the numbers come only from what the client can see
+     */
+    public record Shown(Placement placement, ItemStack stack, Forecast forecast, int highestSpeed, boolean exact) {}
 
     @Nullable
     private static HeldPlacement target;
+    /** What the latest request was about. The target may have moved on since. */
+    @Nullable
+    private static HeldPlacement asked;
     @Nullable
     private static Shown shown;
     private static int requestId;
@@ -72,21 +80,23 @@ public final class ForecastTracker {
         pending = false;
         // Answers to older requests are ignored from here on
         requestId++;
+        asked = new HeldPlacement(placement.placement(), placement.stack().copy());
         Minecraft mc = Minecraft.getInstance();
         if (mc.getConnection().hasChannel(ForecastRequest.TYPE))
             PacketDistributor.sendToServer(new ForecastRequest(requestId, placement.placement()));
         else
-            show(new Shown(Forecaster.forecast(mc.level, placement.placement(), NetworkTotals::walked), placement.stack().copy(), false));
+            show(Forecaster.forecast(mc.level, placement.placement(), NetworkTotals::walked),
+                Forecaster.highestSpeed(mc.level, placement.placement(), NetworkTotals::walked), false);
     }
 
     public static void receive(ForecastResponse response) {
-        if (response.id() == requestId && target != null && !pending)
-            show(new Shown(response.forecast(), target.stack().copy(), true));
+        if (response.id() == requestId && target != null && ItemStack.isSameItem(asked.stack(), target.stack()))
+            show(response.forecast(), response.highestSpeed(), true);
     }
 
-    private static void show(Shown forecast) {
-        shown = forecast;
-        waiting = -1;
+    private static void show(Forecast forecast, int highestSpeed, boolean exact) {
+        shown = new Shown(asked.placement(), asked.stack(), forecast, highestSpeed, exact);
+        waiting = pending ? 0 : -1;
     }
 
     @Nullable
@@ -96,6 +106,8 @@ public final class ForecastTracker {
             return null;
         if (ClientConfig.REQUIRE_GOGGLES.get() && !GogglesItem.isWearingGoggles(player))
             return null;
+        if (mc.screen instanceof ValueSettingsScreen screen)
+            return HeldPlacement.findSpeed(mc, screen);
         if (!(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK)
             return null;
         return HeldPlacement.find(player, hit);

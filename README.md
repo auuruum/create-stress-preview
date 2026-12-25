@@ -24,6 +24,12 @@ Blocks that change nothing, such as one more shaft at the end of a line, stay qu
 |---|---|
 | ![Warning that a shaft will break](docs/images/conflict.png) | ![Combined total of two networks](docs/images/join.png) |
 
+## Rotation Speed Controller
+
+Open the speed settings of a controller and move along the scale. Below it you see what the network would do at that speed, before you confirm, and the highest speed it can take.
+
+![At 86 RPM the network would stop, the max speed is 85 RPM](docs/images/speed-controller.png)
+
 ## Client and server
 
 The mod belongs on the client. It is optional on the server.
@@ -41,6 +47,7 @@ Automated tests cover Create, Create Connected, Create: New Age and Create Craft
 
 ## Known limits
 
+- `Max speed` is left out when a lot of blocks turn behind the controller. The forecast for the selected speed still works.
 - The output of water wheels and windmills depends on what you build around them, so it is not predicted.
 - Steam engines do not show a forecast.
 - Blocks that switch themselves right after placement, such as Create Connected's centrifugal clutch, can show the wrong RPM. Their SU is correct.

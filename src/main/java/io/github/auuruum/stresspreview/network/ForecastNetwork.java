@@ -41,7 +41,8 @@ public final class ForecastNetwork {
         LAST_REQUEST.put(player, now);
         if (isAllowed(player, request.placement()))
             context.reply(new ForecastResponse(request.id(),
-                Forecaster.forecast(player.level(), request.placement(), NetworkTotals::exact)));
+                Forecaster.forecast(player.level(), request.placement(), NetworkTotals::exact),
+                Forecaster.highestSpeed(player.level(), request.placement(), NetworkTotals::exact)));
     }
 
     private static boolean isAllowed(ServerPlayer player, Placement placement) {
@@ -50,6 +51,7 @@ public final class ForecastNetwork {
                 && player.level().getBlockState(single.pos()).canBeReplaced();
             // The forecaster checks the first shaft and the belt length
             case Placement.Belt belt -> inReach(player, belt.second());
+            case Placement.Speed speed -> inReach(player, speed.pos());
         };
     }
 

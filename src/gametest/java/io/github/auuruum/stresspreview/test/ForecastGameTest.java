@@ -60,6 +60,8 @@ public final class ForecastGameTest {
         Runnable place;
         Forecast exact, walked;
         boolean untouched;
+        int blocksBefore;
+        int highest, expectedHighest = -1;
     }
 
     private final List<Case> cases = new ArrayList<>();
@@ -89,6 +91,7 @@ public final class ForecastGameTest {
         helper.runAtTickTime(40, () -> {
             test.addEveryBlock(samples);
             test.addScenarios();
+            test.addSpeedScenarios();
         });
         helper.runAtTickTime(100, test::forecastAndPlace);
         helper.runAtTickTime(150, () -> {
@@ -102,7 +105,8 @@ public final class ForecastGameTest {
     @GameTest(template = "empty")
     public static void packetsSurviveTheTrip(GameTestHelper helper) {
         var buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), helper.getLevel().registryAccess());
-        for (Placement placement : List.of(new Placement.Single(new BlockPos(1, -2, 3), Rigs.PRESS_X), new Placement.Belt(BlockPos.ZERO, new BlockPos(5, 0, 0)))) {
+        for (Placement placement : List.of(new Placement.Single(new BlockPos(1, -2, 3), Rigs.PRESS_X), new Placement.Belt(BlockPos.ZERO, new BlockPos(5, 0, 0)),
+            new Placement.Speed(BlockPos.ZERO, -15))) {
             Placement.STREAM_CODEC.encode(buffer, placement);
             helper.assertTrue(placement.equals(Placement.STREAM_CODEC.decode(buffer)), "placement changed: " + placement);
         }
@@ -214,6 +218,67 @@ public final class ForecastGameTest {
         belt("scenario: belt joins a faster network", 64, 128, true);
     }
 
+    /** 2048 SU against three presses: 85 RPM is the last speed that works. */
+    private void addSpeedScenarios() {
+        for (int speed : new int[]{1, 16, 85, 86, 256, -16, -85, -86}) {
+            BlockPos o = cell(), controller = o.east(2);
+            Rigs.motor(level, o, Direction.EAST, Rigs.SPEED);
+            Rigs.set(level, o.east(), Rigs.shaft(Axis.X));
+            Rigs.controller(level, controller);
+            for (int i = 1; i <= 3; i++)
+                Rigs.set(level, controller.above().south(i), Rigs.PRESS_Z);
+            speed("scenario: controller to " + speed, controller, speed, 85);
+        }
+        // The motor drives the cogwheel, and the presses are on the controller's shaft
+        for (int speed : new int[]{16, 85, 86, -86}) {
+            BlockPos o = cell(), controller = o.east(2);
+            Rigs.motor(level, controller.above().south(), Direction.NORTH, Rigs.SPEED);
+            Rigs.controller(level, controller);
+            for (int i = 1; i <= 3; i++)
+                Rigs.set(level, controller.east(i), Rigs.PRESS_X);
+            speed("scenario: controller driven by its cogwheel to " + speed, controller, speed, 85);
+        }
+        // A cogwheel pair doubles the speed behind the controller, so more than 128 breaks a block
+        for (int speed : new int[]{100, 128, 129}) {
+            BlockPos o = cell(), controller = o.east(2), end = controller.above().south();
+            Rigs.motor(level, o, Direction.EAST, Rigs.SPEED);
+            Rigs.set(level, o.east(), Rigs.shaft(Axis.X));
+            Rigs.controller(level, controller);
+            Rigs.set(level, end, Rigs.shaft(Axis.Z));
+            Rigs.set(level, end.south(), Rigs.largeCog(Axis.Z));
+            Rigs.set(level, end.south().east().above(), Rigs.cog(Axis.Z));
+            speed("scenario: geared up controller to " + speed, controller, speed, 128);
+        }
+        // Two generators, each behind its own controller, feed one line
+        for (int speed : new int[]{8, 15, 17, 32, 170, 171, -8, -32}) {
+            BlockPos o = cell(), controller = o.east(2);
+            for (BlockPos start : List.of(o, o.south(4))) {
+                Rigs.motor(level, start, Direction.EAST, Rigs.SPEED);
+                Rigs.set(level, start.east(), Rigs.shaft(Axis.X));
+                Rigs.controller(level, start.east(2));
+            }
+            for (int i = 1; i <= 3; i++)
+                Rigs.set(level, controller.above().south(i), Rigs.PRESS_Z);
+            speed("scenario: one of two controllers to " + speed, controller, speed, -1);
+        }
+        // A second generator sits directly on the line behind the controller
+        for (int speed : new int[]{8, 32, 33, 128, -8, -64}) {
+            BlockPos o = cell(), controller = o.east(2);
+            Rigs.motor(level, o, Direction.EAST, Rigs.SPEED);
+            Rigs.set(level, o.east(), Rigs.shaft(Axis.X));
+            Rigs.controller(level, controller);
+            Rigs.setTargetSpeed(level, controller, 64);
+            Rigs.set(level, controller.above().south(), Rigs.PRESS_Z);
+            Rigs.motor(level, controller.above().south(2), Direction.NORTH, 32);
+            speed("scenario: controller against a 32 RPM motor to " + speed, controller, speed, -1);
+        }
+    }
+
+    private void speed(String name, BlockPos controller, int speed, int expectedHighest) {
+        add(name, new Placement.Speed(controller, speed), controller, () -> Rigs.setTargetSpeed(level, controller, speed));
+        cases.getLast().expectedHighest = expectedHighest;
+    }
+
     /** Two parallel shafts four blocks apart, each with a press behind it. */
     private void belt(String name, int firstSpeed, int secondSpeed, boolean pulley) {
         BlockPos o = cell(), first = o.east(), second = first.south(4);
@@ -234,8 +299,10 @@ public final class ForecastGameTest {
     private void forecastAndPlace() {
         for (Case c : cases) {
             Map<BlockPos, String> before = snapshot(c.check);
+            c.blocksBefore = before.size();
             c.exact = forecast(c.placement);
             c.walked = Forecaster.forecast(level, c.placement, NetworkTotals::walked);
+            c.highest = Forecaster.highestSpeed(level, c.placement, NetworkTotals::exact);
             c.untouched = before.equals(snapshot(c.check));
         }
         cases.forEach(c -> c.place.run());
@@ -249,7 +316,11 @@ public final class ForecastGameTest {
             Forecast f = c.exact;
             String actual = "gone";
             boolean ok;
-            if (level.getBlockEntity(c.check) instanceof KineticBlockEntity be) {
+            if (c.placement instanceof Placement.Speed && f.outcome().name().startsWith("BREAKS_OTHER")) {
+                int broken = c.blocksBefore - snapshot(c.check).size();
+                actual = broken + " blocks broke, controller " + (level.getBlockEntity(c.check) == null ? "gone" : "still there");
+                ok = broken > 0 && level.getBlockEntity(c.check) != null;
+            } else if (level.getBlockEntity(c.check) instanceof KineticBlockEntity be) {
                 KineticNetwork network = be.hasNetwork() ? be.getOrCreateNetwork() : null;
                 double load = network == null ? 0 : network.calculateStress(), capacity = network == null ? 0 : network.calculateCapacity();
                 actual = String.format(Locale.ROOT, "rpm=%.1f load=%.1f capacity=%.1f stopped=%s", be.getTheoreticalSpeed(), load, capacity, be.isOverStressed());
@@ -258,10 +329,10 @@ public final class ForecastGameTest {
                     && (SPEED_UNKNOWN.contains(block) || near(f.speed(), be.getTheoreticalSpeed()));
             } else
                 ok = f.outcome().name().startsWith("BREAKS");
-            ok &= c.untouched && f.outcome() == c.walked.outcome() && f.joined() == c.walked.joined()
+            ok &= (c.expectedHighest < 0 || c.highest == c.expectedHighest) && c.untouched && f.outcome() == c.walked.outcome() && f.joined() == c.walked.joined()
                 && near(f.before().load(), c.walked.before().load()) && near(f.before().capacity(), c.walked.before().capacity())
                 && near(f.after().load(), c.walked.after().load()) && near(f.after().capacity(), c.walked.after().capacity());
-            String line = (ok ? "ok   " : "FAIL ") + c.name + " | forecast " + f + " | walked " + (f.equals(c.walked) ? "same" : c.walked) + " | actual " + actual
+            String line = (ok ? "ok   " : "FAIL ") + c.name + " | forecast " + f + " | walked " + (f.equals(c.walked) ? "same" : c.walked) + " | highest " + c.highest + " | actual " + actual
                 + (c.untouched ? "" : " | FORECAST CHANGED THE WORLD");
             if (ok)
                 passed.merge(block.split(":")[0], 1, Integer::sum);

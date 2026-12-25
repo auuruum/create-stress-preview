@@ -3,7 +3,9 @@ package io.github.auuruum.stresspreview.forecast;
 import com.simibubi.create.api.stress.BlockStressValues;
 import com.simibubi.create.content.kinetics.belt.item.BeltConnectorItem;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
+import com.simibubi.create.content.kinetics.base.GeneratingKineticBlockEntity;
 import com.simibubi.create.content.kinetics.simpleRelays.ShaftBlock;
+import com.simibubi.create.content.kinetics.speedController.SpeedControllerBlockEntity;
 import com.simibubi.create.infrastructure.config.AllConfigs;
 import io.github.auuruum.stresspreview.StressPreview;
 import io.github.auuruum.stresspreview.forecast.Forecast.Outcome;
@@ -13,6 +15,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.EntityBlock;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -22,7 +27,7 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * Predicts what Create does after a placement, for any kinetic block, without a list of known blocks.
+ * Predicts what Create does after a placement or a speed change, for any kinetic block, without a list of known blocks.
  * <p>
  * It replays {@code RotationPropagator.propagateNewSource} on the real block entities, but only touches their plain
  * {@code speed}, {@code source} and {@code network} fields and puts them back before returning. It must therefore run
@@ -66,9 +71,12 @@ public final class Forecaster {
     private final Map<KineticBlockEntity, Kinetics> original = new LinkedHashMap<>();
     private final Set<KineticBlockEntity> placedNeighbours = new LinkedHashSet<>();
     private final Set<KineticBlockEntity> beltPulleys = new LinkedHashSet<>();
-    /** The block entity of the placed block. It is not in the level. Null for belts. */
+    /** The block entity of the placed block. It is not in the level. Null for belts and speed changes. */
     @Nullable
     private KineticBlockEntity placed;
+    /** Where the player makes the change. Null for belts, which have two ends. */
+    @Nullable
+    private BlockPos changed;
     private int steps;
 
     private Forecaster(NetworkTotals.Source totals) {
@@ -76,11 +84,41 @@ public final class Forecaster {
     }
 
     public static Forecast forecast(Level level, Placement placement, NetworkTotals.Source totals) {
+        return new Forecaster(totals).forecast(level, placement);
+    }
+
+    /**
+     * The fastest setting, in the same direction, that a Rotation Speed Controller can have without overloading the
+     * network or breaking a block. 0 when there is none, when the network is too large to search, and for placements.
+     */
+    public static int highestSpeed(Level level, Placement placement, NetworkTotals.Source totals) {
+        if (!(placement instanceof Placement.Speed(BlockPos pos, int speed)))
+            return 0;
+        Map<Long, NetworkTotals> known = new HashMap<>();
+        NetworkTotals.Source cached = member -> known.computeIfAbsent(member.network, id -> totals.of(member));
+        int direction = speed < 0 ? -1 : 1, steps = 0;
+        int works = 0, fails = AllConfigs.server().kinetics.maxRotationSpeed.get() + 1;
+        // Load only grows with speed. The top speed goes first, because most networks can take it.
+        for (int next = fails - 1; fails - works > 1; next = (works + fails) / 2) {
+            Forecaster forecaster = new Forecaster(cached);
+            Forecast forecast = forecaster.forecast(level, new Placement.Speed(pos, next * direction));
+            steps += forecaster.steps;
+            if (steps > MAX_BLOCKS || forecast.outcome() == Outcome.UNAVAILABLE || forecast.outcome() == Outcome.IDLE)
+                return 0;
+            if (forecast.outcome() == Outcome.CONNECTED && !forecast.overloaded())
+                works = next;
+            else
+                fails = next;
+        }
+        return works;
+    }
+
+    private Forecast forecast(Level level, Placement placement) {
         try {
-            Forecaster forecaster = new Forecaster(totals);
             return switch (placement) {
-                case Placement.Single single -> forecaster.single(level, single);
-                case Placement.Belt belt -> forecaster.belt(level, belt);
+                case Placement.Single single -> single(level, single);
+                case Placement.Belt belt -> belt(level, belt);
+                case Placement.Speed speed -> speed(level, speed);
             };
         } catch (RuntimeException | LinkageError e) {
             // Addon blocks can do anything in their overrides. No forecast is better than a crash or a wrong number.
@@ -96,6 +134,7 @@ public final class Forecaster {
             return Forecast.of(Outcome.IDLE, false);
 
         placed = be;
+        changed = pos;
         be.setLevel(level);
         placedNeighbours.addAll(neighbours(be));
         boolean variablePower = !placedNeighbours.isEmpty() && be.getGeneratedSpeed() == 0
@@ -140,6 +179,77 @@ public final class Forecaster {
         return simulate(driver, false, () -> propagate(driver));
     }
 
+    /** Same steps as SpeedControllerBlockEntity.updateTargetRotation. */
+    private Forecast speed(Level level, Placement.Speed change) {
+        if (!(level.getBlockEntity(change.pos()) instanceof SpeedControllerBlockEntity controller) || controller.getTheoreticalSpeed() == 0)
+            return Forecast.of(Outcome.IDLE, false);
+        changed = change.pos();
+        save(controller);
+        int current = controller.targetSpeed.value;
+        try {
+            controller.targetSpeed.value = change.speed();
+            return simulate(controller, false, () -> {
+                List<GeneratingKineticBlockEntity> generators = new ArrayList<>();
+                detach(controller, generators);
+                new Kinetics(0, null, null).applyTo(controller);
+                propagate(controller);
+                generators.forEach(this::reactivate);
+            });
+        } finally {
+            controller.targetSpeed.value = current;
+        }
+    }
+
+    /** Same as Create's handleRemoved: everything that was driven through this block stops and looks for a new source. */
+    private void detach(KineticBlockEntity removed, List<GeneratingKineticBlockEntity> generators) {
+        if (removed.getTheoreticalSpeed() == 0)
+            return;
+        for (KineticBlockEntity neighbour : neighbours(removed))
+            if (removed.getBlockPos().equals(neighbour.source))
+                clear(neighbour, generators);
+    }
+
+    /** Same as Create's propagateMissingSource. */
+    private void clear(KineticBlockEntity start, List<GeneratingKineticBlockEntity> generators) {
+        BlockPos missing = start.source;
+        List<KineticBlockEntity> newSources = new ArrayList<>();
+        ArrayDeque<KineticBlockEntity> queue = new ArrayDeque<>(List.of(start));
+        while (!queue.isEmpty()) {
+            if (++steps > MAX_BLOCKS)
+                throw new TooLargeException();
+            KineticBlockEntity be = queue.remove();
+            save(be);
+            if (be.source != null && be.isSource() && be instanceof GeneratingKineticBlockEntity generator)
+                generators.add(generator);
+            new Kinetics(0, null, null).applyTo(be);
+            for (KineticBlockEntity neighbour : neighbours(be)) {
+                if (neighbour.getBlockPos().equals(missing) || neighbour.source == null)
+                    continue;
+                boolean driven = neighbour.source.equals(be.getBlockPos());
+                if (!driven || neighbour.isSource())
+                    newSources.add(neighbour);
+                if (driven)
+                    queue.add(neighbour);
+            }
+        }
+        for (KineticBlockEntity source : newSources)
+            if (source.source != null || source.isSource()) {
+                save(source);
+                propagate(source);
+                return;
+            }
+    }
+
+    /** A generator that lost the faster source it followed starts driving again if nothing faster took over. */
+    private void reactivate(GeneratingKineticBlockEntity generator) {
+        float generated = generator.getGeneratedSpeed();
+        if (Math.abs(generator.getTheoreticalSpeed()) >= Math.abs(generated))
+            return;
+        detach(generator, new ArrayList<>());
+        new Kinetics(generated, null, generator.createNetworkId()).applyTo(generator);
+        propagate(generator);
+    }
+
     private Forecast simulate(KineticBlockEntity anchor, boolean variablePower, Runnable simulation) {
         Map<KineticBlockEntity, Kinetics> simulated = new LinkedHashMap<>();
         try {
@@ -148,7 +258,7 @@ public final class Forecaster {
             for (KineticBlockEntity be : original.keySet())
                 simulated.put(be, Kinetics.of(be));
         } catch (BreaksException e) {
-            boolean other = placed != null && !e.pos.equals(placed.getBlockPos());
+            boolean other = changed != null && !e.pos.equals(changed);
             return Forecast.of(e.tooFast ? other ? Outcome.BREAKS_OTHER_TOO_FAST : Outcome.BREAKS_TOO_FAST
                 : other ? Outcome.BREAKS_OTHER_CONFLICT : Outcome.BREAKS_CONFLICT, variablePower);
         } finally {
@@ -161,17 +271,25 @@ public final class Forecaster {
 
         Set<Long> joined = new HashSet<>();
         KineticBlockEntity host = null;
+        boolean hostStays = false;
         double load = 0, capacity = 0;
         for (Map.Entry<KineticBlockEntity, Kinetics> entry : simulated.entrySet()) {
             KineticBlockEntity be = entry.getKey();
             Kinetics was = original.get(be), now = entry.getValue();
-            if (!Objects.equals(now.network, result.network))
+            if (!Objects.equals(now.network, result.network)) {
+                if (was != null && Objects.equals(was.network, result.network)) {
+                    load -= be.calculateStressApplied() * Math.abs(was.speed);
+                    if (be.isSource())
+                        capacity -= be.calculateAddedStressCapacity() * Math.abs(be.getGeneratedSpeed());
+                }
                 continue;
+            }
             boolean stayed = was != null && Objects.equals(was.network, now.network);
             if (was != null && was.network != null) {
                 joined.add(was.network);
                 if (host == null || stayed)
                     host = be;
+                hostStays |= stayed;
             }
             load += be.calculateStressApplied() * (Math.abs(now.speed) - (stayed ? Math.abs(was.speed) : 0));
             if (!stayed && be.isSource())
@@ -179,7 +297,7 @@ public final class Forecaster {
         }
 
         NetworkTotals before = host == null ? NetworkTotals.NONE : totals.of(host);
-        if (result.network != NEW_NETWORK) {
+        if (hostStays) {
             load += before.load();
             capacity += before.capacity();
         }

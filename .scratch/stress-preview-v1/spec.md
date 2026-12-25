@@ -15,6 +15,10 @@ Minecraft 1.21.1, NeoForge 21.1.219 or newer, Create 6.0.10 up to but not includ
 - For belts: the first shaft is selected and the player aims at the second.
 - The placement would change load or capacity, join networks, break a block, or add a generator with unknown output.
 
+## Rotation Speed Controller
+
+While the speed settings are open, the forecast for the speed under the cursor appears below them, with `Max speed: N RPM`: the highest setting in the same direction that neither overloads the network nor breaks a block. It is left out when finding it would touch more than 4096 blocks.
+
 ## What it shows
 
 | Case | Text |
@@ -42,7 +46,7 @@ The forecast looks like Create's goggle tooltip, uses its position and colour se
 ## Before release
 
 - [ ] Test on a dedicated server with and without the mod.
-- [ ] Measure large networks.
+- [ ] Measure large networks, including the max speed search.
 - [ ] Let people play with it.
 - [ ] Icon and CurseForge page, without misleading AI images.
 

@@ -3,6 +3,7 @@
   "create_stress_preview.tooltip.after": "After:",
   "create_stress_preview.tooltip.left": "%s left",
   "create_stress_preview.tooltip.short": "Overstressed: %s short",
+  "create_stress_preview.tooltip.highest_speed": "Max speed: %s",
   "create_stress_preview.tooltip.joins": "Joins %s networks",
   "create_stress_preview.tooltip.breaks": "⚠ Will break",
   "create_stress_preview.tooltip.breaks_other": "⚠ Will break a connected block",
