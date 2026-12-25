@@ -4,11 +4,16 @@
 
 See what a machine will do to your kinetic network **before** you place it.
 
-An addon for [Create](https://github.com/Creators-of-Create/Create) on Minecraft 1.21.1 (NeoForge).
+An addon for [Create](https://github.com/Creators-of-Create/Create) for Minecraft 1.21.1 (NeoForge) and 1.20.1 (Forge).
 
 ![Holding a press shows that the network will stop, 512 SU short](docs/images/overload.png)
 
-**Download:** [GitHub releases](https://github.com/auuruum/create-stress-preview/releases). Needs NeoForge 21.1.219 or newer and Create 6.0.10 or newer 6.0.x.
+**Download:** [GitHub releases](https://github.com/auuruum/create-stress-preview/releases). Pick the file for your version:
+
+| Minecraft | Loader | Create |
+|---|---|---|
+| 1.21.1 | NeoForge 21.1.219 or newer | 6.0.10 or newer 6.0.x |
+| 1.20.1 | Forge 47.1.3 or newer | 6.0.8 or newer 6.0.x |
 
 ## What it does
 
@@ -58,13 +63,15 @@ Automated tests cover Create, Create Connected, Create: New Age and Create Craft
 
 ## Development
 
-    ./gradlew runClient          # play with the mod
-    ./gradlew runGameTestServer  # forecast, place and compare every kinetic block
-    ./gradlew runClientCheck     # drive a real client and take screenshots
-    ./gradlew build              # build/libs/
-    scripts/server-check.sh true # dedicated server with the mod, or false for without
+`common/` holds the code both versions share. `neoforge/` (1.21.1) and `forge/` (1.20.1) hold the rest, and each builds its own jar. Shared code must compile as Java 17.
 
-`runGameTestServer` and `runClientCheck` write a `report.txt` in their folder under `run/`. Check it: Gradle can report success even if the game failed to start.
+    ./gradlew :forge:runClient          # play with the mod
+    ./gradlew :forge:runGameTestServer  # forecast, place and compare every kinetic block
+    ./gradlew :forge:runClientCheck     # drive a real client and take screenshots
+    ./gradlew build                     # both jars, in neoforge/build/libs/ and forge/build/libs/
+    scripts/server-check.sh true        # dedicated NeoForge server with the mod, or false for without
+
+Use `:neoforge:` for the other version. `runGameTestServer` and `runClientCheck` write a `report.txt` in their folder under `run/` (NeoForge) or `run/forge/`. Check it: Gradle can report success even if the game failed to start.
 
 See the [glossary](GLOSSARY.md), the [v1 spec](.scratch/stress-preview-v1/spec.md) and the [research](docs/research/01-market-and-feasibility.md).
 

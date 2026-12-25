@@ -1,0 +1,44 @@
+apply plugin: 'net.neoforged.moddev.legacyforge'
+
+legacyForge {
+    version = "${minecraft_version}-${forge_version}"
+    parchment {
+        minecraftVersion = minecraft_version
+        mappingsVersion = parchment_version
+    }
+    addModdingDependenciesTo sourceSets.gametest
+    addModdingDependenciesTo sourceSets.bareServer
+
+    mods {
+        create_stress_preview {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.gametest
+        }
+    }
+    configureRuns(runs)
+    ideSyncTask tasks.named('generateModMetadata')
+}
+
+// The released game uses other method names than the development one, and mixins need a table to find them
+mixin {
+    add sourceSets.main, "${mod_id}.refmap.json"
+    config "${mod_id}.mixins.json"
+}
+jar.manifest.attributes 'MixinConfigs': "${mod_id}.mixins.json"
+
+dependencies {
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+    compileOnly "io.github.llamalad7:mixinextras-common:${mixin_extras_version}"
+    runtimeOnly "io.github.llamalad7:mixinextras-forge:${mixin_extras_version}"
+
+    modImplementation("com.simibubi.create:create-${minecraft_version}:${create_version}:slim") { transitive = false }
+    modImplementation "net.createmod.ponder:Ponder-Forge-${minecraft_version}:${ponder_version}"
+    modCompileOnly "dev.engine-room.flywheel:flywheel-forge-api-${minecraft_version}:${flywheel_version}"
+    modRuntimeOnly "dev.engine-room.flywheel:flywheel-forge-${minecraft_version}:${flywheel_version}"
+    modImplementation "com.tterrag.registrate:Registrate:${registrate_version}"
+
+    // Addons used to prove that forecasts are not tied to Create's own blocks
+    modRuntimeOnly 'maven.modrinth:create-connected:WVKJEmNH'
+    modRuntimeOnly 'maven.modrinth:create-new-age:7vnwbouk'
+    modRuntimeOnly 'maven.modrinth:createaddition:9LgyB6Yb'
+}
