@@ -1,3 +1,5 @@
+![Create: Stress Preview](art/banner.png)
+
 # Create: Stress Preview
 
 See what a machine will do to your kinetic network **before** you place it.
@@ -68,8 +70,10 @@ See the [glossary](GLOSSARY.md), the [v1 spec](.scratch/stress-preview-v1/spec.m
 
 ## AI disclosure
 
-This mod is written with the help of AI.
+The code, logo, banner and texts were made with a lot of help from AI. No image generator was used: the logo and banner are drawn by code from Create's own block models, and the tooltip on the banner is redrawn to match the game. The screenshots are from the real game.
 
 ## License
 
-[MIT](LICENSE). This is an unofficial addon and is not affiliated with the Create team.
+The code is under the [MIT](LICENSE) license. The logo and banner show blocks from Create, and those textures belong to the Create team.
+
+This is an unofficial addon and is not affiliated with the Create team.

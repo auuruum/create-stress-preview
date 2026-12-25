@@ -8,6 +8,7 @@ modId="${mod_id}"
 version="${mod_version}"
 displayName="${mod_name}"
 authors="auuruum"
+logoFile="${mod_id}.png"
 displayURL="https://github.com/auuruum/create-stress-preview"
 description='''See what a machine will do to your Create kinetic network before you place it.'''
 
