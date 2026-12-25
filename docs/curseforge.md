@@ -43,12 +43,9 @@ Addons that follow Create's rotation rules work without special support. It is t
 - Steam engines.
 - Networks where more than 4096 blocks would change.
 
-## Requirements
+## Found a wrong number?
 
-- **Minecraft 1.21.1:** NeoForge 21.1.219 or newer, Create 6.0.10 or newer 6.0.x
-- **Minecraft 1.20.1:** Forge 47.1.3 or newer, Create 6.0.8 or newer 6.0.x
-
-Found a wrong number? [Open an issue](https://github.com/auuruum/create-stress-preview/issues) with a screenshot.
+[Open an issue](https://github.com/auuruum/create-stress-preview/issues) with a screenshot.
 
 ---
 
