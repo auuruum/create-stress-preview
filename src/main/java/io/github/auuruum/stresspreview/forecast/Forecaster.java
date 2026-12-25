@@ -120,8 +120,9 @@ public final class Forecaster {
                 case Placement.Belt belt -> belt(level, belt);
                 case Placement.Speed speed -> speed(level, speed);
             };
-        } catch (RuntimeException | LinkageError e) {
-            // Addon blocks can do anything in their overrides. No forecast is better than a crash or a wrong number.
+        } catch (RuntimeException | LinkageError | StackOverflowError e) {
+            // Addon blocks can do anything in their overrides, and like Create's own code this recurses from block to
+            // block, which can use up the stack in a huge network. No forecast is better than a crash or a wrong number.
             StressPreview.LOGGER.debug("No forecast for {}", placement, e);
             return Forecast.of(Outcome.UNAVAILABLE, false);
         }

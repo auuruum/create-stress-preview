@@ -46,7 +46,7 @@ import java.util.TreeSet;
 @GameTestHolder(StressPreview.ID)
 @PrefixGameTestTemplate(false)
 public final class ForecastGameTest {
-    private static final int GAP = 9, ROW = 32;
+    private static final int GAP = 9, ROW = 32, LARGEST_TURNING_GRID = 45;
     /** These switch themselves right after placement, so their final speed cannot be known. Their SU must still match. */
     private static final Set<String> SPEED_UNKNOWN = Set.of("create_connected:centrifugal_clutch", "create_connected:freewheel_clutch");
 
@@ -114,6 +114,87 @@ public final class ForecastGameTest {
         Forecast.STREAM_CODEC.encode(buffer, forecast);
         helper.assertTrue(forecast.equals(Forecast.STREAM_CODEC.decode(buffer)), "forecast changed");
         helper.succeed();
+    }
+
+    /** Grids of cogwheels, up to beyond the size limit. The turning ones stay smaller, because Create itself can run out of stack. Times go to large-networks.txt. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void largeNetworksAreFastEnough(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        int[] sides = {20, 45, 63, 70};
+        for (int x = -1; x <= 5; x++)
+            for (int z = 125; z <= 130; z++) {
+                level.setChunkForced(x, z, true);
+                level.getChunk(x, z);
+            }
+        helper.runAtTickTime(5, () -> {
+            for (int i = 0; i < sides.length; i++) {
+                BlockPos o = new BlockPos(0, 100, 2010 + i * 16), controller = o.east(2);
+                Rigs.motor(level, o, Direction.EAST, Rigs.SPEED);
+                Rigs.set(level, o.east(), Rigs.shaft(Axis.X));
+                Rigs.controller(level, controller);
+                Rigs.set(level, controller.above().south(), Rigs.shaft(Axis.Z));
+                cogGrid(level, controller.above().south(2), Math.min(sides[i], LARGEST_TURNING_GRID));
+                cogGrid(level, controller.above().south(8), sides[i]);
+            }
+        });
+        helper.runAtTickTime(40, () -> {
+            List<String> report = new ArrayList<>(), problems = new ArrayList<>();
+            for (int i = 0; i < sides.length; i++) {
+                BlockPos controller = new BlockPos(2, 100, 2010 + i * 16);
+                Map<String, Placement> placements = new TreeMap<>(Map.of(
+                    "add a cog", new Placement.Single(controller.south(2), Rigs.cog(Axis.Z)),
+                    "start a dead grid", new Placement.Single(controller.above().south(7), Rigs.motor(Direction.SOUTH)),
+                    "change the controller", new Placement.Speed(controller, 32)));
+                for (var entry : placements.entrySet())
+                    for (boolean exact : new boolean[]{true, false}) {
+                        NetworkTotals.Source totals = exact ? NetworkTotals::exact : NetworkTotals::walked;
+                        int side = entry.getKey().startsWith("start") ? sides[i] : Math.min(sides[i], LARGEST_TURNING_GRID);
+                        String name = side * side + " cogs, " + entry.getKey() + (exact ? ", exact" : ", walked");
+                        try {
+                            long worst = 0, total = 0;
+                            Forecast forecast = null;
+                            int highest = 0, runs = 10;
+                            for (int run = 0; run < runs; run++) {
+                                long start = System.nanoTime();
+                                forecast = Forecaster.forecast(level, entry.getValue(), totals);
+                                highest = Forecaster.highestSpeed(level, entry.getValue(), totals);
+                                long time = System.nanoTime() - start;
+                                worst = Math.max(worst, time);
+                                total += time;
+                            }
+                            report.add(String.format(Locale.ROOT, "%s: average %.2f ms, worst %.2f ms, %s, highest %d", name, total / 1e6 / runs, worst / 1e6, forecast.outcome(), highest));
+                        } catch (Throwable e) {
+                            problems.add(name + ": " + e);
+                        }
+                        if (!gridTurnsAt(level, controller.above().south(8), sides[i], 0)
+                            || !gridTurnsAt(level, controller.above().south(2), Math.min(sides[i], LARGEST_TURNING_GRID), 16))
+                            problems.add(name + ": the forecast changed the world");
+                    }
+            }
+            report.addAll(problems);
+            try {
+                java.nio.file.Files.write(java.nio.file.Path.of("large-networks.txt"), report);
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+            if (!problems.isEmpty())
+                helper.fail(problems.size() + " problems with large networks. First: " + problems.getFirst());
+            helper.succeed();
+        });
+    }
+
+    private static boolean gridTurnsAt(ServerLevel level, BlockPos corner, int side, float speed) {
+        for (int x = 0; x < side; x++)
+            for (int y = 0; y < side; y++)
+                if (Math.abs(((KineticBlockEntity) level.getBlockEntity(corner.offset(x, y, 0))).getTheoreticalSpeed()) != speed)
+                    return false;
+        return true;
+    }
+
+    private static void cogGrid(ServerLevel level, BlockPos corner, int side) {
+        for (int x = 0; x < side; x++)
+            for (int y = 0; y < side; y++)
+                Rigs.set(level, corner.offset(x, y, 0), Rigs.cog(Axis.Z));
     }
 
     private void addEveryBlock(Map<Probe, BlockPos> samples) {

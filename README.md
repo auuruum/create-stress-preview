@@ -8,7 +8,7 @@ An addon for [Create](https://github.com/Creators-of-Create/Create) on Minecraft
 
 ![Holding a press shows that the network will stop, 512 SU short](docs/images/overload.png)
 
-**Status: in development. There is no release yet.**
+**Download:** [GitHub releases](https://github.com/auuruum/create-stress-preview/releases). Needs NeoForge 21.1.219 or newer and Create 6.0.10 or newer 6.0.x.
 
 ## What it does
 
