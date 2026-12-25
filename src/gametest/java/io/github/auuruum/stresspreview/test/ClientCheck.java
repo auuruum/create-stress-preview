@@ -118,19 +118,14 @@ public final class ClientCheck {
                 for (int i = 1; i <= 3; i++)
                     Rigs.set(level, controller.above().north(i), Rigs.PRESS_Z);
             });
-            case AIM -> {
-                var speed = ((SmartBlockEntity) mc.level.getBlockEntity(controller)).getBehaviour(ScrollValueBehaviour.TYPE);
-                mc.setScreen(new ValueSettingsScreen(controller, speed.createBoard(mc.player, (BlockHitResult) mc.hitResult), speed.getValueSettings(),
-                    speed::newSettingHovered, speed.netId()));
-            }
+            case AIM -> openSpeedSettings(mc, controller);
             // The cursor of a window without focus does not follow the game, so tell the game directly
             case AIM + 5 -> pointAt(mc, 86);
             case READ -> {
                 shown = ForecastTracker.shown();
                 Screenshot.grab(mc.gameDirectory, "speed-controller.png", mc.getMainRenderTarget(), message -> { });
             }
-            case CLICK -> mc.screen.mouseReleased(mc.mouseHandler.xpos() * mc.getWindow().getGuiScaledWidth() / mc.getWindow().getScreenWidth(),
-                mc.mouseHandler.ypos() * mc.getWindow().getGuiScaledHeight() / mc.getWindow().getScreenHeight(), 1);
+            case CLICK -> confirmSpeed(mc);
             case COMPARE -> mc.getSingleplayerServer().executeBlocking(() -> {
                 KineticBlockEntity be = (KineticBlockEntity) level.getBlockEntity(controller);
                 double load = be.getOrCreateNetwork().calculateStress();
@@ -144,7 +139,18 @@ public final class ClientCheck {
         }
     }
 
-    private static void pointAt(Minecraft mc, int speed) {
+    static void openSpeedSettings(Minecraft mc, BlockPos controller) {
+        var speed = ((SmartBlockEntity) mc.level.getBlockEntity(controller)).getBehaviour(ScrollValueBehaviour.TYPE);
+        mc.setScreen(new ValueSettingsScreen(controller, speed.createBoard(mc.player, (BlockHitResult) mc.hitResult), speed.getValueSettings(),
+            speed::newSettingHovered, speed.netId()));
+    }
+
+    static void confirmSpeed(Minecraft mc) {
+        mc.screen.mouseReleased(mc.mouseHandler.xpos() * mc.getWindow().getGuiScaledWidth() / mc.getWindow().getScreenWidth(),
+            mc.mouseHandler.ypos() * mc.getWindow().getGuiScaledHeight() / mc.getWindow().getScreenHeight(), 1);
+    }
+
+    static void pointAt(Minecraft mc, int speed) {
         Vec2 point = ((ValueSettingsScreen) mc.screen).getCoordinateOfValue(1, speed);
         double scale = mc.getWindow().getGuiScale();
         try {
@@ -278,7 +284,7 @@ public final class ClientCheck {
     }
 
     /** What a naive client-only mod would show: the totals Create last synced to this block. */
-    private static String storedTotals(Minecraft mc, BlockPos pos) {
+    static String storedTotals(Minecraft mc, BlockPos pos) {
         if (!(mc.level.getBlockEntity(pos) instanceof KineticBlockEntity be))
             return "none";
         var network = be.saveWithoutMetadata(mc.level.registryAccess()).getCompound("Network");

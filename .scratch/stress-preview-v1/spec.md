@@ -42,10 +42,11 @@ The forecast looks like Create's goggle tooltip, uses its position and colour se
 
 - `runGameTestServer`: every kinetic block from Create and three addons, plus hand-written cases.
 - `runClientCheck`: real placements in a real client.
+- `scripts/server-check.sh`: a real client on a dedicated server, with the built jar installed and without the mod.
 
 ## Before release
 
-- [ ] Test on a dedicated server with and without the mod.
+- [x] Test on a dedicated server with and without the mod.
 - [ ] Measure large networks, including the max speed search.
 - [ ] Let people play with it.
 - [ ] Icon and CurseForge page, without misleading AI images.

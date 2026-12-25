@@ -15,4 +15,4 @@ Stored client totals are stale, and walking the network fixes it.
 - Adding up the loaded network on the client matched the server forecast in all 9 client scenarios.
 - The server packet is still needed for networks that reach into unloaded chunks.
 
-Not covered: a dedicated server without the mod.
+Checked later on a dedicated server: with the mod the forecast is exact, without it the client gets the same numbers and marks them `≈`.

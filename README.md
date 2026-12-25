@@ -60,6 +60,7 @@ Automated tests cover Create, Create Connected, Create: New Age and Create Craft
     ./gradlew runGameTestServer  # forecast, place and compare every kinetic block
     ./gradlew runClientCheck     # drive a real client and take screenshots
     ./gradlew build              # build/libs/
+    scripts/server-check.sh true # dedicated server with the mod, or false for without
 
 `runGameTestServer` and `runClientCheck` write a `report.txt` in their folder under `run/`. Check it: Gradle can report success even if the game failed to start.
 

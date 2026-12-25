@@ -21,12 +21,16 @@ sourceSets {
         compileClasspath += main.output
         runtimeClasspath += main.output
     }
+    // Create and the other addons, but not this mod
+    bareServer
 }
 
 configurations {
     gametestImplementation.extendsFrom implementation
     gametestCompileOnly.extendsFrom compileOnly
     gametestRuntimeOnly.extendsFrom runtimeOnly
+    bareServerImplementation.extendsFrom gametestImplementation
+    bareServerRuntimeOnly.extendsFrom gametestRuntimeOnly
 }
 
 neoForge {
@@ -36,6 +40,7 @@ neoForge {
         mappingsVersion = parchment_version
     }
     addModdingDependenciesTo sourceSets.gametest
+    addModdingDependenciesTo sourceSets.bareServer
 
     mods {
         create_stress_preview {
@@ -58,6 +63,20 @@ neoForge {
             client()
             gameDirectory = file('run/client-check')
             systemProperty 'create_stress_preview.clientCheck', 'true'
+        }
+        // A dedicated server without this mod, see scripts/server-check.sh
+        server {
+            server()
+            gameDirectory = file('run/server')
+            programArgument '--nogui'
+            sourceSet = sourceSets.bareServer
+            loadedMods = []
+        }
+        serverCheck {
+            client()
+            gameDirectory = file('run/server-check')
+            programArguments.addAll '--quickPlayMultiplayer', '127.0.0.1:25599'
+            systemProperty 'create_stress_preview.serverCheck', providers.gradleProperty('serverHasMod').getOrElse('false')
         }
         gameTestServer {
             type = 'gameTestServer'
