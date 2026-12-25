@@ -1,0 +1,23 @@
+{
+  "create_stress_preview.tooltip.title": "%s · %s RPM",
+  "create_stress_preview.tooltip.load": "Load: %s → %s / %s SU",
+  "create_stress_preview.tooltip.capacity": "Capacity: %s → %s SU",
+  "create_stress_preview.tooltip.percent": "%s%% → %s%%",
+  "create_stress_preview.tooltip.overload": "⚠ Network will stop: %s SU short",
+  "create_stress_preview.tooltip.still_overloaded": "⚠ Network still stopped: %s SU short",
+  "create_stress_preview.tooltip.restarts": "Network will start again",
+  "create_stress_preview.tooltip.joins": "Joins %s networks",
+  "create_stress_preview.tooltip.breaks.conflict": "⚠ Will break: rotation conflict",
+  "create_stress_preview.tooltip.breaks.too_fast": "⚠ Will break: faster than %s RPM",
+  "create_stress_preview.tooltip.breaks_other.conflict": "⚠ Will break a connected block: rotation conflict",
+  "create_stress_preview.tooltip.breaks_other.too_fast": "⚠ Will break a connected block: faster than %s RPM",
+  "create_stress_preview.tooltip.depends": "Added SU depends on the setup",
+  "create_stress_preview.tooltip.unavailable": "Forecast unavailable",
+  "create_stress_preview.configuration.title": "Create: Stress Preview",
+  "create_stress_preview.configuration.section.create.stress.preview.client.toml": "Client",
+  "create_stress_preview.configuration.section.create.stress.preview.client.toml.title": "Client Settings",
+  "create_stress_preview.configuration.enabled": "Show Forecast",
+  "create_stress_preview.configuration.enabled.tooltip": "Show the forecast while holding a mechanism.",
+  "create_stress_preview.configuration.requireGoggles": "Require Goggles",
+  "create_stress_preview.configuration.requireGoggles.tooltip": "Only show the forecast while wearing Engineer's Goggles."
+}

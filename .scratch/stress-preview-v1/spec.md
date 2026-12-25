@@ -1,0 +1,53 @@
+# Create: Stress Preview v1 spec
+
+## Promise
+
+Before placing a mechanism, the player sees what it will do to the network.
+
+## Platform
+
+Minecraft 1.21.1, NeoForge 21.1.219 or newer, Create 6.0.10 up to but not including 6.1. Required on the client, optional on the server. MIT.
+
+## When a forecast appears
+
+- The player wears Engineer's Goggles. A config option removes this requirement.
+- The player holds a kinetic block and aims where it would be placed, including spots chosen by Create's placement helpers.
+- For belts: the first shaft is selected and the player aims at the second.
+- The placement would change load or capacity, join networks, break a block, or add a generator with unknown output.
+
+## What it shows
+
+| Case | Text |
+|---|---|
+| Connected | Name, RPM, load before → after / capacity, percentages |
+| Capacity changes | Capacity before → after |
+| Overload | `Network will stop: N SU short` |
+| Overload is fixed | `Network will start again` |
+| Networks join | `Joins N networks` |
+| Create would break a block | `Will break:` and the reason |
+| Output is not known in advance | `Added SU depends on the setup` |
+| Block cannot be calculated | `Forecast unavailable` |
+
+Colours follow Create's stress levels. Exactly 100% is not an overload. Numbers calculated only from client data are marked `≈`.
+
+## How it works
+
+- The forecaster replays Create's rotation rules on the real block entities, then restores them. There is no block list.
+- With the mod on the server, totals come from Create's `KineticNetwork`. Without it, the client adds up the loaded network.
+- The server limits how often and how far away a player can ask.
+
+## Verification
+
+- `runGameTestServer`: every kinetic block from Create and three addons, plus hand-written cases.
+- `runClientCheck`: real placements in a real client.
+
+## Before release
+
+- [ ] Test on a dedicated server with and without the mod.
+- [ ] Measure large networks.
+- [ ] Let people play with it.
+- [ ] Icon and CurseForge page, without misleading AI images.
+
+## Out of scope
+
+Factory calculator, graphs, finding what caused an existing overload, ports to 1.20.1 and Fabric.

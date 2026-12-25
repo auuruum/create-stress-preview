@@ -1,0 +1,105 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.151'
+}
+
+group = 'io.github.auuruum'
+version = "${minecraft_version}-${mod_version}"
+base.archivesName = 'create-stress-preview'
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+repositories {
+    maven { url = 'https://maven.createmod.net' }
+    maven { url = 'https://maven.ithundxr.dev/snapshots' }
+    maven { url = 'https://raw.githubusercontent.com/Fuzss/modresources/main/maven' }
+    maven { url = 'https://api.modrinth.com/maven'; content { includeGroup 'maven.modrinth' } }
+}
+
+sourceSets {
+    // Tests that run inside the real game. Never part of the released jar.
+    gametest {
+        compileClasspath += main.output
+        runtimeClasspath += main.output
+    }
+}
+
+configurations {
+    gametestImplementation.extendsFrom implementation
+    gametestCompileOnly.extendsFrom compileOnly
+    gametestRuntimeOnly.extendsFrom runtimeOnly
+}
+
+neoForge {
+    version = neo_version
+    parchment {
+        minecraftVersion = minecraft_version
+        mappingsVersion = parchment_version
+    }
+    addModdingDependenciesTo sourceSets.gametest
+
+    mods {
+        create_stress_preview {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.gametest
+        }
+    }
+    runs {
+        configureEach {
+            sourceSet = sourceSets.gametest
+            systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
+            jvmArgument '-Xmx3G'
+        }
+        client {
+            client()
+            gameDirectory = file('run/client')
+        }
+        // Drives a real client through the scenarios, saves screenshots, then exits
+        clientCheck {
+            client()
+            gameDirectory = file('run/client-check')
+            systemProperty 'create_stress_preview.clientCheck', 'true'
+        }
+        gameTestServer {
+            type = 'gameTestServer'
+            gameDirectory = file('run/gametest')
+        }
+    }
+}
+
+dependencies {
+    implementation("com.simibubi.create:create-${minecraft_version}:${create_version}:slim") { transitive = false }
+    implementation("net.createmod.ponder:ponder-neoforge:${ponder_version}+mc${minecraft_version}")
+    compileOnly("dev.engine-room.flywheel:flywheel-neoforge-api-${minecraft_version}:${flywheel_version}")
+    runtimeOnly("dev.engine-room.flywheel:flywheel-neoforge-${minecraft_version}:${flywheel_version}")
+    implementation("com.tterrag.registrate:Registrate:${registrate_version}")
+
+    // Addons used to prove that forecasts are not tied to Create's own blocks
+    gametestRuntimeOnly 'maven.modrinth:create-connected:nu0SRAzo'
+    gametestRuntimeOnly 'maven.modrinth:create-new-age:IwtuwMZy'
+    gametestRuntimeOnly 'maven.modrinth:createaddition:hsjVajlP'
+}
+
+def generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
+    def props = [mod_id: mod_id, mod_name: mod_name, mod_version: mod_version, minecraft_version: minecraft_version, neo_version_min: neo_version_min]
+    inputs.properties props
+    expand props
+    from 'src/main/templates'
+    into 'build/generated/sources/modMetadata'
+}
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
+
+jar { from 'LICENSE' }
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+
+// Worlds left over from an earlier run mix old rigs into new ones and cause false failures
+tasks.register('wipeTestWorlds', Delete) { delete 'run/gametest', 'run/client-check' }
+tasks.matching { it.name in ['runGameTestServer', 'runClientCheck'] }.configureEach {
+    dependsOn 'wipeTestWorlds'
+    doFirst {
+        mkdir 'run/gametest'
+        mkdir 'run/client-check'
+        // Skip the first-launch screens, which would wait for a click forever
+        file('run/client-check/options.txt').text = 'onboardAccessibility:false\ntutorialStep:none\nguiScale:2\nrenderDistance:4\nmaxFps:60\n'
+    }
+}

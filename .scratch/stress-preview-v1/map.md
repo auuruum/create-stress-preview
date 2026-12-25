@@ -29,14 +29,15 @@ Settled while naming the destination:
 Closed tickets:
 
 - [Universal forecast](issues/01-universal-forecast.md): works on the server without a block list; every Create case tested matched.
+- [Client data accuracy](issues/02-client-accuracy.md): stored client totals are stale, so the client walks the network.
 - [Tooltip look and behaviour](issues/03-tooltip.md): compact, near the crosshair, automatic, needs goggles.
 - [Edge case behaviour](issues/04-edge-cases.md): warn before a block breaks, combined totals for joined networks, belts in v1.
 - [Publishing and AI disclosure](issues/05-publishing.md): CurseForge and GitHub, AI help disclosed.
 - [Name and license](issues/06-name-license.md): Create: Stress Preview, MIT.
+- [Write the v1 spec](issues/07-spec.md): [spec](spec.md).
 
 ## Not yet specified
 
-- Config options: depend on the tooltip details.
 - Icon and project page.
 - Which other addons to test, and performance on very large networks.
 

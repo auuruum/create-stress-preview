@@ -4,13 +4,58 @@ See what a machine will do to your kinetic network **before** you place it.
 
 An addon for [Create](https://github.com/Creators-of-Create/Create) on Minecraft 1.21.1 (NeoForge).
 
+![Holding a press shows that the network will stop, 512 SU short](docs/images/overload.png)
+
 **Status: in development. There is no release yet.**
 
-## Documentation
+## What it does
 
-- [Glossary](GLOSSARY.md)
-- [Market and feasibility research](docs/research/01-market-and-feasibility.md)
-- [Planning map](.scratch/stress-preview-v1/map.md)
+Wear Engineer's Goggles, hold a mechanism and aim where you want to place it. The tooltip shows:
+
+- the network's load now and after placement
+- whether the network will stop, and how many SU are missing
+- whether Create would break the block because of a rotation conflict or too much speed
+- the combined total when the block joins separate networks
+- the same for belts, before the second click
+
+Blocks that change nothing, such as one more shaft at the end of a line, stay quiet.
+
+| Rotation conflict | Joining networks |
+|---|---|
+| ![Warning that a shaft will break](docs/images/conflict.png) | ![Combined total of two networks](docs/images/join.png) |
+
+## Client and server
+
+The mod belongs on the client. It is optional on the server.
+
+| Server has the mod | Numbers |
+|---|---|
+| Yes, or singleplayer | Exact, taken from Create's own totals |
+| No | Marked with `≈`. Based on the loaded part of the network |
+
+## Addons
+
+There is no list of supported blocks. The mod replays Create's own rotation rules on the block you hold, so addons that follow Create's rules work too. If a block cannot be calculated, the tooltip says so instead of guessing.
+
+Automated tests cover Create, Create Connected, Create: New Age and Create Crafts & Additions.
+
+## Known limits
+
+- The output of water wheels and windmills depends on what you build around them, so it is not predicted.
+- Steam engines do not show a forecast.
+- Blocks that switch themselves right after placement, such as Create Connected's centrifugal clutch, can show the wrong RPM. Their SU is correct.
+- Networks where more than 4096 blocks would change are not calculated.
+
+## Development
+
+    ./gradlew runClient          # play with the mod
+    ./gradlew runGameTestServer  # forecast, place and compare every kinetic block
+    ./gradlew runClientCheck     # drive a real client and take screenshots
+    ./gradlew build              # build/libs/
+
+`runGameTestServer` and `runClientCheck` write a `report.txt` in their folder under `run/`. Check it: Gradle can report success even if the game failed to start.
+
+See the [glossary](GLOSSARY.md), the [v1 spec](.scratch/stress-preview-v1/spec.md) and the [research](docs/research/01-market-and-feasibility.md).
 
 ## AI disclosure
 
