@@ -205,12 +205,17 @@ public final class ClientCheck {
         ticks = 0;
         addScenarios();
         mc.options.pauseOnLostFocus = false;
-        LevelSettings settings = new LevelSettings("client-check", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, new GameRules(), WorldDataConfiguration.DEFAULT);
+        // No animals in the background of the screenshots
+        GameRules rules = new GameRules();
+        rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
+        LevelSettings settings = new LevelSettings("client-check", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, rules, WorldDataConfiguration.DEFAULT);
         TestPlatform.createWorld(mc, "client-check", settings, new WorldOptions(0, false, false),
             registries -> registries.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions());
     }
 
     private static void step(Minecraft mc) {
+        // Building the rigs earns advancements, whose toasts would end up in the screenshots
+        mc.getToasts().clear();
         int index = ticks / STEP_LENGTH, phase = ticks % STEP_LENGTH;
         ticks++;
         if (index == SCENARIOS.size()) {
